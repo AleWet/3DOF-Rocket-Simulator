@@ -1,48 +1,49 @@
 # python-rocket
 
-A 3DOF (point-mass) rocket flight model in Python. One flight goes through three
-phases, ramp, burn and coast, with drag in an exponential atmosphere and a
-constant wind. In flight the rocket points into the airflow, so it turns into
-the wind.
+A 3DOF (point-mass) rocket flight model in Python, with a Monte Carlo of the
+impact point.
 
-This project is still in development. What is missing is listed under
-[Planned](#planned).
+One flight has three phases: ramp, burn, coast. Drag uses an exponential
+atmosphere and a constant wind. In flight the rocket points into the airflow,
+so it turns into the wind.
+
+Still in development, see [Planned](#planned).
 
 ## Setup
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
+source .venv/bin/activate
 ```
 
 ## Run
 
 ```bash
-source .venv/bin/activate
 python rocket.py
 ```
 
-This flies the rocket defined by `MOCK_ROCKET`, prints a summary and shows the
-trajectory in 3D. The mock rocket is sized like a student competition rocket
-(30 kg, about 3 km apogee).
+Flies `MOCK_ROCKET` (30 kg student rocket, about 3 km apogee), prints a summary
+and plots the 3D trajectory.
 
 ```bash
 python monte_carlo.py
 ```
 
-This flies 1000 rockets with scattered inputs and shows where they land.
+Flies 1000 rockets with scattered inputs. Prints the impact mean, standard
+deviation and ellipse axes, and checks whether the impact and apogee clouds are
+Gaussian. Plots both clouds with their 95% confidence ellipses.
 
 ## Files
 
 - `rocket.py`: the flight model. `simulate(params)` flies one rocket and returns the results.
-- `monte_carlo.py`: the Monte Carlo. It scatters the inputs, calls `simulate` many times and collects the impact points.
-- `requirements.txt`: the libraries the project needs.
+- `monte_carlo.py`: scatters the inputs, calls `simulate` many times, computes the statistics.
+- `requirements.txt`: dependencies.
 
 ## Planned
 
-Not implemented yet:
-
 - Wind that changes with altitude.
-- Realistic input uncertainties. The ones in `monte_carlo.py` are placeholders.
-- Impact statistics: confidence ellipses for the impact point and the probability of landing outside a safe zone.
-- Convergence analysis: how the statistics change with the number of runs.
+- Realistic input uncertainties (the current sigmas are placeholders).
+- Probability of landing outside a safe zone.
+- Convergence of the statistics with the number of runs.
+- Tests and CI.

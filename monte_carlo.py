@@ -43,15 +43,19 @@ def scatter(nominal, relative_sigmas, absolute_sigmas, rng):
 
 
 def run_monte_carlo(nominal, relative_sigmas, absolute_sigmas, runs, rng):
+    names = [*relative_sigmas, *absolute_sigmas]
+    inputs = []
     impacts = []  # one row [east, north] per flight
     apogees = []  # one row [east, north, up] per flight
     for run in range(runs):
-        result = simulate(scatter(nominal, relative_sigmas, absolute_sigmas, rng))
+        params = scatter(nominal, relative_sigmas, absolute_sigmas, rng)
+        result = simulate(params)
         if result is None:  # the flight was discarded
             continue
+        inputs.append([params[name] for name in names])
         impacts.append(result["impact_state"][:2])
         apogees.append(result["apogee_state"][:3])
-    return np.array(impacts), np.array(apogees)
+    return names, np.array(inputs), np.array(impacts), np.array(apogees)
 
 
 def confidence_ellipse(mean, cov_matrix, k):
@@ -76,13 +80,27 @@ def print_gaussian_check(points, mean, cov_matrix):
         print(f"inside {k:.2f} sigma  {inside * 100:.1f} %  expected {(1 - np.exp(-k**2 / 2)) * 100:.1f} %")
 
 
+def correlations(inputs, outputs):
+    n = inputs.shape[1]
+    return np.corrcoef(inputs, outputs, rowvar=False)[:n, n:]
+
+
+def print_sensitivity(names, inputs, impacts, apogees):
+    outputs = np.column_stack([impacts, apogees[:, 2]])
+    corr = correlations(inputs, outputs)
+    order = np.argsort(-np.abs(corr).max(axis=1))
+    print(f"{'':<20} {'east':>6} {'north':>6} {'apogee':>6}")
+    for i in order:
+        print(f"{names[i]:<20} {corr[i, 0]:+6.2f} {corr[i, 1]:+6.2f} {corr[i, 2]:+6.2f}")
+
+
 def main():
     rng = np.random.default_rng(11)  # 11 lucky number
 
     nominal = simulate(NOMINAL_LAUNCH)
     nominal_impact = nominal["impact_state"][:2]
     nominal_apogee = nominal["apogee_state"][:3]
-    impacts, apogees = run_monte_carlo(NOMINAL_LAUNCH, RELATIVE_SIGMAS, ABSOLUTE_SIGMAS, RUNS, rng)
+    names, inputs, impacts, apogees = run_monte_carlo(NOMINAL_LAUNCH, RELATIVE_SIGMAS, ABSOLUTE_SIGMAS, RUNS, rng)
     mean = impacts.mean(axis=0)        # axis=0: one value per column, so [east, north]
     std = impacts.std(axis=0, ddof=1)  # ddof=1: divide by runs - 1, like std in MATLAB
 
@@ -104,6 +122,8 @@ def main():
     print_gaussian_check(impacts, mean, cov_matrix)
     print("apogees")
     print_gaussian_check(apogees_side, apogee_mean, apogee_cov_matrix)
+    print("sensitivity")
+    print_sensitivity(names, inputs, impacts, apogees)
 
     # impact points seen from above
     plt.figure()

@@ -32,7 +32,8 @@ python monte_carlo.py
 
 Flies 1000 rockets with scattered inputs. Prints the impact mean, standard
 deviation and ellipse axes, and checks whether the impact and apogee clouds are
-Gaussian. Plots both clouds with their 95% confidence ellipses.
+Gaussian. Ranks the inputs by their correlation with the impact point and the
+apogee altitude. Plots both clouds with their 95% confidence ellipses.
 
 ## Files
 
